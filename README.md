@@ -1,4 +1,4 @@
-# 🌐 V2RayN Node Share
+# 🌐 get-node
 
 > A self-updating, base64-encoded free proxy subscription for **v2rayN / v2rayNG / NekoBox / FlClash / Shadowrocket**, built by crawling public Chinese node-sharing sites and merging their latest drops into one de-duplicated list.
 
