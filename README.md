@@ -1,151 +1,103 @@
 # 🌐 get-node
 
-> A self-updating, base64-encoded free proxy subscription for **v2rayN / v2rayNG / NekoBox / FlClash / Shadowrocket**, built by crawling public Chinese node-sharing sites and merging their latest drops into one de-duplicated list.
+> 这是一个自动更新的免费代理订阅，适用于 v2rayN、v2rayNG、NekoBox、FlClash 和 Shadowrocket。脚本抓取公开的中文节点分享站点，并把最新一批节点合并去重为一份列表。
 
-**Subscription URL** — paste this into any client that accepts a base64 subscription:
+**订阅地址**，可粘贴到任何支持 base64 订阅的客户端：
 
 ```
 https://raw.githubusercontent.com/DaBao-Lee/V2RayN-NodeShare/main/base64
 ```
 
-The file is a standard subscription body: one single base64 string that decodes to newline-separated share links (`vless://…`, `trojan://…`, `ss://…`, …). Clients decode it automatically; you do **not** need to import the individual links by hand.
-
----
-
-## 📑 Contents
-
-- [What's inside the subscription](#-whats-inside-the-subscription)
-- [中文快速上手](#-中文快速上手)
-- [Import guide by client](#-import-guide-by-client)
-- [Clash / Mihomo users](#-clash--mihomo-users)
-- [How the list is produced](#-how-the-list-is-produced)
-- [Run the crawler yourself](#-run-the-crawler-yourself)
-- [Update policy and freshness](#-update-policy-and-freshness)
-- [Troubleshooting and FAQ](#-troubleshooting-and-faq)
-- [Security and privacy notes](#-security-and-privacy-notes)
-- [More free node sources](#-more-free-node-sources)
-- [Client downloads](#-client-downloads)
-- [Recommended routing and DNS setup](#-recommended-routing-and-dns-setup)
-- [Support this project](#-support-this-project)
-
----
-
-## 📦 What's inside the subscription
-
-The published list is the newest batch from every upstream, merged and de-duplicated, so its exact contents rotate daily. What stays stable is its **shape**:
-
-**Format**
-
-- One base64 blob that decodes to newline-separated share links — the canonical subscription body v2rayN / v2rayNG / NekoBox / Shadowrocket expect. No per-link importing needed.
-- Link families you can run into in any batch: `vless://` (usually the majority, Reality handshakes included), `trojan://`, `ss://`, `anytls://`, `hysteria2://`, `vmess://`, and the occasional `socks://`. Which ones appear depends on what the sources published that day.
-- Each link keeps the upstream `#name` fragment, typically a region label plus the source site, so the client's server list reads like `US美国(mibei77.com 米贝节点分享)`.
-
-**Transport**
-
-- Overwhelmingly TLS-based and usually on 443-like ports, which is what lets the traffic sit on top of ordinary HTTPS on restrictive networks.
-- WebSocket is the most common wrapper; a portion of the VLESS set uses Reality; Hysteria2 and AnyTLS are newer cores-only protocols.
-- A share of the links carry `insecure=1` / skip-cert verification — read [Security and privacy notes](#-security-and-privacy-notes) before trusting those.
-
-**Geography**
-
-- Labels cover the usual free-node pool: the United States and Europe (Germany, Netherlands, France, Poland, …), East and South-East Asia (Hong Kong China, Japan, Taiwan China, Singapore, Malaysia, …), plus Russia, Canada, India and one-off locations.
-- A region label is the upstream operator's own tag, not a verified geolocation lookup, and free nodes change hosts constantly — trust the latency test over the name.
-
-**What is not promised**
-
-- No bandwidth, uptime or IP-quality guarantee, and no guarantee that any node unblocks a specific streaming or AI service. Free shared IP pools get flagged and rotated continuously.
+该文件是标准订阅内容，由一整段 base64 字符串组成，解码后是按行排列的分享链接，包含 vless、trojan、ss 等协议。客户端会自动解码，你不需要手动逐条导入节点。
 
 ---
 
 ## 🀄 中文快速上手
 
-1. 复制订阅地址：`https://raw.githubusercontent.com/DaBao-Lee/V2RayN-NodeShare/main/base64`
-2. **v2rayN（Windows）**：`订阅服务器地址` → 粘贴 → 确定；然后 `服务器` → `测速` → 全部测速，右键延迟最低的节点 `设为活动服务器`。
-3. **v2rayNG / NekoBox（Android）**：右上角订阅菜单 → `添加订阅` → 粘贴 URL → 保存后下拉刷新，再执行一次测速。
-4. **Shadowrocket / Stash（iOS）**：`添加订阅` → 类型选默认，粘贴 URL 即可。
-5. 用**规则模式 / 分应用代理**，不要开全局：让国内流量直连，只让需要代理的域名走节点，速度和兼容性都会更好。
-6. 连不上时先做三件事：更新订阅 → 换节点 → 换协议（`hysteria2` 不通就切 `vless`/`trojan`）。免费节点失效是常态，不是你的网络坏了。
+1. 复制订阅地址 `https://raw.githubusercontent.com/DaBao-Lee/V2RayN-NodeShare/main/base64`。
+2. 在 Windows 的 v2rayN 中打开订阅服务器地址，粘贴订阅地址并确定，然后进入服务器菜单执行全部测速，右键延迟最低的节点并设为活动服务器。
+3. 在 Android 的 v2rayNG 或 NekoBox 中打开右上角订阅菜单，选择添加订阅，粘贴订阅地址并保存，下拉刷新后再执行一次测速。
+4. 在 iOS 的 Shadowrocket 中打开添加订阅，保持默认类型并粘贴订阅地址即可。Stash 与 Clash 类客户端需要 YAML 配置，请使用本仓库 nodes_output 目录中最新的 clash 配置文件。
+5. 使用规则模式或分应用代理，不要开启全局代理。让国内流量直连，只让需要代理的域名走节点，速度和兼容性都会更好。
+6. 连不上时依次更新订阅、更换节点、更换协议，例如 hysteria2 不通时切换到 vless 或 trojan。免费节点失效是常态，并不代表你的网络有故障。
 
 ---
 
-## 💻 Import guide by client
+## 💻 客户端下载
 
-| Client | Platform | How to add |
-|--------|----------|------------|
-| **v2rayN** | Windows | `订阅` → `添加订阅服务器` → paste URL → `服务器` → `测速` |
-| **v2rayNG** | Android | Subscription screen → `+` → paste URL → refresh → speed test |
-| **NekoBox / Hiddify** | Android / iOS / desktop | Profiles → add subscription URL |
-| **FlClash** | Android / desktop | Config → add remote profile with the URL |
-| **Shadowrocket** | iOS | `订阅` → `添加订阅` → paste URL |
-| **Stash / Surge** | iOS | Needs a YAML config — see [Clash users](#-clash--mihomo-users) |
-| **sing-box** | All | Use a `url` subscription block pointing at the same URL, or import per-protocol |
+| 平台 | 获取方式 |
+|------|----------|
+| 💻 Windows | <https://github.com/2dust/v2rayN/releases> |
+| 🐧 Linux | <https://github.com/2dust/v2rayN/releases> |
+| 📱 Android | <https://github.com/2dust/v2rayNG/releases> |
+| 🍎 iOS | 在 App Store 搜索 Shadowrocket 或 Stash，通常需要非中国大陆地区的 Apple ID |
+| 🖥 跨平台图形客户端 | <https://github.com/chen08209/FlClash/releases>，<https://github.com/hiddify/hiddify-next/releases> |
 
-After importing, always run a **latency test** and pick the lowest working node. Free node lists are ordered by source, not by quality.
+请只从官方仓库下载客户端。第三方修改版 v2rayN 是常见的恶意软件渠道，被篡改的客户端能读取你导入的每一个订阅。
 
 ---
 
-## 🧩 Clash / Mihomo users
+## 💻 各客户端导入指南
 
-The published `base64` file is a **share-link subscription**, which Clash-family clients cannot consume directly — they need a YAML config with `proxies:` / `proxy-groups:`.
+| 客户端 | 平台 | 导入方法 |
+|--------|------|----------|
+| **v2rayN** | Windows | 进入订阅菜单添加订阅服务器，粘贴订阅地址，再进入服务器菜单执行测速 |
+| **v2rayNG** | Android | 在订阅页面点击加号，粘贴订阅地址，刷新后执行测速 |
+| **NekoBox / Hiddify** | Android、iOS、桌面端 | 在配置文件页面添加订阅地址 |
+| **FlClash** | Android、桌面端 | 在配置页面添加远程配置并填入订阅地址 |
+| **Shadowrocket** | iOS | 进入订阅页面添加订阅，粘贴订阅地址 |
+| **Stash / Surge** | iOS | 需要 YAML 配置，请使用本仓库 nodes_output 目录中最新的 clash 配置文件 |
+| **sing-box** | 全平台 | 使用指向同一地址的 url 订阅配置块，或逐条导入节点 |
 
-Two options:
-
-1. **Use the daily Clash Meta YAML from this repo.** Each crawler run also downloads the upstream Clash config, committed under `nodes_output/*_clash.yaml`. Browse [the folder on GitHub](https://github.com/DaBao-Lee/V2RayN-NodeShare/tree/main/nodes_output) and open the newest file, or fetch it raw:
-   ```
-   https://raw.githubusercontent.com/DaBao-Lee/V2RayN-NodeShare/main/nodes_output/<site>_<n>_<date>_..._clash.yaml
-   ```
-   ⚠️ The filename changes every day, so copy the URL from the folder listing rather than pinning it in a client.
-2. **Convert the subscription locally** with any link→YAML tool (e.g. `subconverter`, `v2ray-rules-dat` + a generator template) and add your own rules.
-
-Kernel support caveat: `anytls://` and VLESS-Reality need a recent mihomo / sing-box core. Older Clash kernels drop those nodes without warning, which makes a subscription look "partly broken".
+导入后务必执行一次延迟测试，并选择延迟最低的可用节点。免费节点列表按来源顺序排列，并不按质量排序。
 
 ---
 
-## ⚙️ How the list is produced
+## ⚙️ 列表生成流程
 
 ```
-V2RayN-NodeShare/
-├── node_get.py          # crawler: fetch → extract links → download → merge → base64
-├── nodes_output/        # raw daily drops from each source (.txt share links + .yaml Clash)
-│   ├── yudou789_1_..._v2ray.txt   /  yudou789_1_..._clash.yaml
-│   └── mibei77_1_..._v2ray.txt    /  mibei77_1_..._clash.yaml
-├── base64               # ← the published subscription (merged + de-duplicated, base64)
-├── update.bat           # git add -A → dated commit → push
+get-node/
+├── node_get.py               抓取、提取、下载、合并并生成 base64
+├── nodes_output/             各来源当日原始订阅
+│   ├── yudou789_1_..._v2ray.txt   与   yudou789_1_..._clash.yaml
+│   └── mibei77_1_..._v2ray.txt    与   mibei77_1_..._clash.yaml
+├── base64                    发布用的合并去重订阅
+├── commit.sh / commit.bat    暂存改动、按时间戳提交并推送
 └── README.md
 ```
 
-`node_get.py` runs this pipeline:
+`node_get.py` 按以下步骤运行。
 
-1. **Clean** `nodes_output/` (all `.txt` / `.yaml` / `.yml`) so a run never mixes stale days together.
-2. **Crawl** the listing pages of [`yudou789.top`](https://www.yudou789.top/) and [`mibei77.com`](https://www.mibei77.com/category/jiedian), taking the two newest posts from each. Both list their posts as `<h2 class="item-heading"><a href>`, and the subscription links are read from the detail page's `.wp-posts-content` body.
-3. **Extract** both subscription links from each post body. Upstream pages often glue the `.txt` and `.yaml` URLs together with no whitespace, so the parser splits on every `http` occurrence before matching — otherwise one regex swallows both links into garbage.
-4. **Download** each `.txt` (V2Ray / Shadowrocket / NekoBox style) and each `.yaml` (Clash Meta) into `nodes_output/`.
-5. **Merge and publish**: decode every `.txt` (some sources already serve plaintext), de-duplicate share links while preserving first-seen order, base64-encode the whole set, and write it to `base64` in the repo root. If a run yields nothing, the previous `base64` is left untouched rather than blanked.
-6. **Publish** with `update.bat`, which stages everything, commits with a timestamped message, and pushes.
+1. 清理 nodes_output 目录中的 txt、yaml 和 yml 文件，避免把旧日期的结果混入本次运行。
+2. 抓取 yudou99.com 和 mibei77.com 的列表页，并取每个站点最新的两篇文章。两个站点都用 h2.item-heading 中的 a 标签列出文章，订阅链接位于详情页正文，其中 yudou99 使用 cl-hidden-content 容器，mibei77 使用 wp-posts-content 容器或解锁后的内容容器。
+3. 从每篇文章正文提取 txt 和 yaml 两种订阅链接。上游页面常把两个网址连在一起且中间没有空格，解析器会在每个 http 之前插入换行后再匹配，避免一条正则把两个链接吞成无效地址。
+4. 将 txt 订阅下载为 V2Ray、Shadowrocket 和 NekoBox 通用格式，将 yaml 订阅下载为 Clash Meta 格式，全部保存到 nodes_output 目录。
+5. 解码每个 txt 文件，按首次出现的顺序对分享链接去重，再将全部链接做 base64 编码并写入仓库根目录的 base64 文件。如果本次运行没有拿到任何节点，原有 base64 文件保持不变。
+6. 使用 commit.sh 或 commit.bat 发布，脚本会暂存全部改动，以当前时间戳作为提交信息并完成推送。
 
-There is no GitHub Actions here: updates are pushed from a local machine whenever the crawler is re-run.
+本仓库没有配置 GitHub Actions，只有每次在本地重新运行抓取脚本后才会推送更新。
 
 ---
 
-## 🔁 Run the crawler yourself
+## 🔁 自行运行抓取脚本
 
 ```bash
 pip install requests beautifulsoup4
 python node_get.py
 ```
 
-Knobs worth knowing inside [node_get.py](node_get.py):
+`node_get.py` 中可调整的项如下表。
 
-| Name | Default | Purpose |
-|------|---------|---------|
-| `NodeCrawler(output_directory=...)` | `nodes_output` | Where raw drops land |
-| `crawler.run(limit=...)` / `crawl_*(limit=...)` | `2` | Newest posts per source |
-| `BASE64_OUTPUT_FILE` | `<repo root>/base64` | Published subscription path |
-| `TIMEOUT_SECONDS` | `10` | Per-request HTTP timeout |
-| `clean_existing_nodes(...)` | called first in `__main__` | Wipe previous run's files |
-| `write_base64_subscription(...)` | step 3 of `run()` | Merge + encode only, no crawling |
+| 名称 | 默认值 | 用途 |
+|------|--------|------|
+| `NodeCrawler` 的 `output_directory` | `nodes_output` | 原始订阅的保存目录 |
+| `run` 与 `crawl_*` 的 `limit` | `2` | 每个来源抓取的最新文章数 |
+| `BASE64_OUTPUT_FILE` | 仓库根目录的 `base64` | 发布订阅的输出路径 |
+| `TIMEOUT_SECONDS` | `10` | 单次 HTTP 请求的超时秒数 |
+| `clean_existing_nodes` | 在 `__main__` 中首先调用 | 删除上一次运行留下的文件 |
+| `write_base64_subscription` | 在 `run` 的最后调用 | 只做合并与编码，不抓取页面 |
 
-If you want the merge step without re-crawling (files already in `nodes_output/`):
+如果 nodes_output 目录中已经有文件，只想重新合并生成订阅，可以执行下面的命令。
 
 ```bash
 python -c "import node_get; node_get.write_base64_subscription()"
@@ -153,175 +105,58 @@ python -c "import node_get; node_get.write_base64_subscription()"
 
 ---
 
-## 🕒 Update policy and freshness
+## 📡 更多免费节点来源
 
-- Nodes are refreshed whenever the crawler runs — realistically **once a day**, since both upstream sites publish a fresh batch daily.
-- Every published set is the **latest two posts of each source**, so a single batch stays reachable for roughly two days before it rolls off.
-- GitHub raw responses are cached by CDN and by clients for a few minutes. After an update, force a re-import (or wait) rather than assuming the list is stale.
-- Free nodes die fast. Only a fraction of any batch stays alive for long — re-measure latency instead of trusting yesterday's pick, and keep a second source as backup.
+建议多备几个来源，避免某个上游失效后直接断网。
 
----
-
-## ❓ Troubleshooting and FAQ
-
-**Imported the subscription but nothing connects.**
-Most often the client is pinned to a dead node. Re-import, run a full latency test, and switch the active server. Then check that your client version supports the protocol families in use (AnyTLS and Reality need recent builds).
-
-**Everything is slow / 0 ms / red.**
-Free shared IP pools are frequently flagged by the services you want. Try a different region, prefer port 443 TLS nodes on congested networks, and avoid `hysteria2`/QUIC where UDP is shaped.
-
-**`hysteria2` and `socks` nodes fail but `vless` works.**
-Expected on captive networks: QUIC and plain SOCKS get dropped, TLS-on-443 does not.
-
-**What does `insecure=1` in some links mean?**
-The client skips TLS certificate verification for that node. It keeps the tunnel encrypted but cannot prove who is at the other end — fine for casual browsing, wrong for anything secret. Prefer nodes with a real `sni=` and valid certificates.
-
-**Some nodes have no name.**
-Upstream occasionally omits the `#fragment`. The link still works, it just shows up unlabelled in the server list.
-
-**Will these play 4K or unblock Netflix?**
-Sometimes, on the faster nodes — but no node is guaranteed to unblock a specific service, and free IP pools get flagged quickly. Sort by latency, then test the handful of low-delay nodes against the service you actually care about.
-
-**Duplicate nodes across days?**
-De-duplication is on the exact share link, so a node whose parameters changed counts as new. Same name + different host/port = different entry, by design.
-
-**The `base64` file looks like gibberish when I open it.**
-Correct — it is base64. Decode it locally if you want to read the raw links:
-```bash
-python -c "import base64;print(base64.b64decode(open('base64').read()).decode()[:400])"
-```
-
-**Why are some upstream posts behind a "hidden content" block?**
-Those sites gate their newest links. The crawler reads the hidden block when present and falls back to the visible article body, so a post with an unlocked link can still be harvested.
-
----
-
-## 🔒 Security and privacy notes
-
-- **Free nodes are shared infrastructure.** The operator of the exit server can see your connection metadata and, without further encryption above the proxy, the hosts and contents of your traffic. Treat a free node as a *route*, not as a VPN provider with a privacy promise.
-- **Nothing here is audited.** Links are scraped from third-party aggregators; upstream pages may also carry ads and redirects. This repo does not host or control the exit servers.
-- **Don't use these nodes for credentials, banking, or anything you would not show a stranger**, and prefer sites that enforce HTTPS of their own.
-- **Skip-cert links (`insecure=1`, `skip-cert-verify`)** disable identity checking. Count them, and know which ones you are using.
-- **Use rule / per-app mode rather than global proxying** — less traffic through someone else's server, fewer leaks, better speed.
-- Availability, speed, and unblocking behaviour are **not guaranteed**. Everything is provided as-is, with no warranty and no SLA.
-
----
-
-## 📡 More free node sources
-
-Diversify so one dead upstream does not end your connectivity:
-
-| Provider | Link |
-|----------|------|
+| 提供者 | 网址 |
+|--------|------|
 | 🎯 85la | <https://www.85la.com/> |
 | 🐣 xiaoqie | <https://lovetoshare.top/> |
 | 🧠 kejiwangluo | <https://www.xinye.eu.org/> |
-| 🐙 yudoutu | <https://www.yudou123.top/> |
+| 🐙 yudou99 | <https://www.yudou99.com/> |
 | ⚡ runfacishan | <https://d.zrf.me/vless-base64> |
 | 🌀 ripaojiedian | <https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub> |
 
-The last two are ready-to-paste subscription URLs; the rest are sites that publish daily posts.
+最后两条是可以直接粘贴使用的订阅地址，其余站点每天发布新文章。
 
 ---
 
-## 🎥 YouTube-based node providers
+## 🎥 YouTube 节点频道
 
-Creators who regularly publish links and walkthroughs — useful when a scraped list goes stale:
+以下创作者经常发布节点链接和使用教程，在抓取列表失效时可以作为补充。
 
-| 🎬 Channel | 🔗 Link |
-|------------|---------|
-| 🌊 Yudou | [@yudou](https://www.youtube.com/@yudou) |
-| 🚀 ZYFXS | [@ZYFXS](https://www.youtube.com/@ZYFXS) |
-| ⚡ Kuaizui | [@kuaizui](https://www.youtube.com/@kuaizui) |
-| 🔐 SFZY666 | [@SFZY666](https://www.youtube.com/@SFZY666) |
-| 🧠 Andy_Web3 | [@Andy_Web3](https://www.youtube.com/@Andy_Web3) |
-| 🧭 Independent Thinking | [@独立思维-online](https://www.youtube.com/@独立思维-online) |
-| 📦 Resource Sharing Hub | [@ziyuanfenxiangba](https://www.youtube.com/@ziyuanfenxiangba) |
+| 频道 | 链接 |
+|------|------|
+| 🌊 Yudou | <https://www.youtube.com/@yudou> |
+| 🚀 ZYFXS | <https://www.youtube.com/@ZYFXS> |
+| ⚡ Kuaizui | <https://www.youtube.com/@kuaizui> |
+| 🔐 SFZY666 | <https://www.youtube.com/@SFZY666> |
+| 🧠 Andy_Web3 | <https://www.youtube.com/@Andy_Web3> |
+| 🧭 Independent Thinking | <https://www.youtube.com/@独立思维-online> |
+| 📦 Resource Sharing Hub | <https://www.youtube.com/@ziyuanfenxiangba> |
 
-Subscription links are usually in the video description.
+订阅链接通常放在视频简介中。
 
-**Featured tutorials**
+**推荐教程**
 
-- [Use Cloudflare Worker To Generate V2ray VLESS Nodes](https://www.youtube.com/watch?v=OOwRoP_SWzk) — run your own exit instead of trusting strangers
-- [v2rayN 电脑和手机使用教程，手把手演示](https://www.youtube.com/watch?v=F02YldyO6sk) — desktop + mobile setup
-- [最新版 V2rayN 使用教程：导入节点的 4 个方法](https://www.youtube.com/watch?v=Axtc-pfua5w&pp=0gcJCfcAhR29_xXO) — import methods and node groups
-- [2025 新版 v2rayN 使用教程，功能优化](https://www.youtube.com/watch?v=M0xbnQTPCCc) — newer build features
+<https://www.youtube.com/watch?v=OOwRoP_SWzk>。这条教程演示如何用 Cloudflare Worker 生成自己的 VLESS 节点，从而不再依赖陌生人的出口服务器。
 
----
+<https://www.youtube.com/watch?v=F02YldyO6sk>。这条教程手把手演示 v2rayN 在电脑和手机上的使用方法。
 
-## 💻 Client downloads
+<https://www.youtube.com/watch?v=Axtc-pfua5w&pp=0gcJCfcAhR29_xXO>。这条教程介绍最新版 v2rayN 导入节点的四种方法以及节点分组。
 
-| Platform | Build |
-|----------|-------|
-| 💻 Windows | [v2rayN releases](https://github.com/2dust/v2rayN/releases) |
-| 🐧 Linux | [v2rayN for Linux](https://github.com/2dust/v2rayN/releases) |
-| 📱 Android | [v2rayNG](https://github.com/2dust/v2rayNG/releases) |
-| 🍎 iOS | Search **Shadowrocket** or **Stash** in the App Store (usually requires an Apple ID from a non-CN region) |
-| 🖥 Cross-platform GUI | [FlClash](https://github.com/chen08209/FlClash/releases), [Hiddify](https://github.com/hiddify/hiddify-next/releases) |
-
-> Download clients only from their official repositories. Third-party "v2rayN" builds are a common malware vector, and a tampered client can read every subscription you import.
+<https://www.youtube.com/watch?v=M0xbnQTPCCc>。这条教程介绍新版 v2rayN 的功能优化。
 
 ---
 
-## ⚙️ Recommended routing and DNS setup
+## 🙌 支持本项目
 
-**Routing.** Use per-app routing / rule mode instead of global proxy. Domestic traffic goes direct; only the domains you actually need proxied leave through the node. This is the single biggest speed and compatibility win, especially for messaging apps and AI sites.
-
-**DNS.** Split DNS keeps Chinese domains resolving locally and international ones resolving through the proxy, which removes most "the node works but sites hang" cases:
-
-```json
-"dns": {
-  "hosts": {
-    "dns.google": "8.8.8.8",
-    "dns.pub": "119.29.29.29",
-    "dns.alidns.com": "223.5.5.5",
-    "geosite:category-ads-all": "127.0.0.1"
-  },
-  "servers": [
-    {
-      "address": "https://1.1.1.1/dns-query",
-      "domains": ["geosite:geolocation-!cn"],
-      "expectIPs": ["geoip:!cn"]
-    },
-    "8.8.8.8",
-    {
-      "address": "114.114.114.114",
-      "port": 53,
-      "domains": ["geosite:cn", "geosite:category-games@cn"],
-      "expectIPs": ["geoip:cn"],
-      "skipFallback": true
-    },
-    {
-      "address": "localhost",
-      "skipFallback": true
-    }
-  ]
-}
-```
-
-**Rule datasets** used by the config above and by most clients:
-
-- 📍 geoip.dat — [download](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat)
-- 🌐 geosite.dat — [download](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat)
-- 📃 direct-list.txt — [download](https://raw.githubusercontent.com/Loyalsoldier/v2ray-rules-dat/release/direct-list.txt)
-- 🔐 proxy-list.txt — [download](https://raw.githubusercontent.com/Loyalsoldier/v2ray-rules-dat/release/proxy-list.txt)
+- 给仓库点星标，让更多人能找到这份列表。
+- Fork 仓库并按自己的计划运行抓取脚本，如果你新增了节点来源，欢迎提交 Pull Request。
+- 当订阅连续一整天没有可用节点，或上游页面改版导致抓取失败时，请提交 Issue。
+- 把本项目分享给需要的人。
 
 ---
 
-## 🙌 Support this project
-
-- 🌟 **Star** the repository — it keeps the list discoverable for the next person
-- 🍴 **Fork** it to run your own crawler on your own schedule, and open a PR if you add a source
-- 🐛 **Open an issue** when the subscription serves nothing usable for a whole day, or when an upstream page changes its markup
-- 💬 Share it with people who need it
-
-### 📚 Reference repositories
-
-- 🔗 [2dust/v2rayN](https://github.com/2dust/v2rayN) — the Windows client this list targets
-- 🔗 [ripaojiedian/freenode](https://github.com/ripaojiedian/freenode) — long-running free node repo
-- 🔗 [Loyalsoldier/v2ray-rules-dat](https://github.com/Loyalsoldier/v2ray-rules-dat) — geoip / geosite datasets
-- 🔗 [shaoyouvip/free](https://github.com/shaoyouvip/free), [johnan0528/v2ray-rules-dat-1](https://github.com/johnan0528/v2ray-rules-dat-1)
-
----
-
-*Nodes are aggregated from public sources for interoperability testing and personal use. The crawler script and lists are provided as-is, without warranty of availability, speed, or fitness for any purpose.*
+*节点来自公开渠道，仅用于互通性测试和个人使用。抓取脚本与列表均按现状提供，不保证可用性、速度或任何特定用途的适用性。*
