@@ -16,7 +16,7 @@ import time
 DEFAULT_HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
 }
-YUDOU_BASE_URL = "https://www.yudou789.top/"
+YUDOU_BASE_URL = "https://www.yudou99.com/"
 MIBEI_BASE_URL = "https://www.mibei77.com/category/jiedian"
 TIMEOUT_SECONDS = 10
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -284,9 +284,9 @@ class NodeCrawler:
         return txt_url
 
     def crawl_yudou789(self, limit: int = 2) -> List[SubscriptionResult]:
-        """Crawls yudou789.top, extracts links, and processes results."""
+        """Crawls yudou99.com, extracts links, and processes results."""
         print("\n" + "="*50)
-        print(f"Starting crawl for yudou789.top (Limit: {limit})")
+        print(f"Starting crawl for yudou99.com (Limit: {limit})")
         print("="*50)
 
         html = self._fetch_page_content(YUDOU_BASE_URL)
@@ -336,7 +336,7 @@ class NodeCrawler:
                 content_text = soup_share.get_text(strip=True)
 
             # Extract BOTH the plain .txt link and the Clash Meta .yaml link.
-            v2ray_url, yaml_url = self._extract_subscription_links(content_text, 'yudou789')
+            v2ray_url, yaml_url = self._extract_subscription_links(content_text, 'yudou99')
 
             if v2ray_url:
                 print(f"    Found V2Ray URL: {v2ray_url}")
@@ -479,7 +479,9 @@ class NodeCrawler:
     def _download_subscription(self, url: str, filename: str) -> bool:
         """Handles the download operation for a single subscription link."""
         try:
-            response = self.session.get(url, timeout=TIMEOUT_SECONDS)
+            # Some subscription hosts stall on reused keep-alive connections.
+            response = self.session.get(url, timeout=TIMEOUT_SECONDS,
+                                        headers={'Connection': 'close'})
             response.encoding = 'utf-8'
             # Use the save method for consistency
             success = self._save_content(filename, response.text)
