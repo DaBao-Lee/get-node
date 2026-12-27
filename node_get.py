@@ -8,6 +8,7 @@ import re
 import os
 import base64
 import json
+import subprocess
 from typing import List, Tuple, Optional
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
@@ -120,18 +121,45 @@ def extract_node_ip(line: str) -> Optional[str]:
     return address.strip().strip('[]').lower()
 
 
+def _get_gnome_system_proxy() -> dict:
+    """
+    Reads GNOME's manual desktop proxy settings via gsettings. Linux browsers
+    honor these settings, but Python's requests only reads environment variables.
+    """
+    def get_setting(path: str, key: str) -> str:
+        try:
+            return subprocess.check_output(
+                ['gsettings', 'get', path, key], text=True, timeout=2
+            ).strip().strip("'")
+        except (OSError, subprocess.SubprocessError):
+            return ''
+
+    if get_setting('org.gnome.system.proxy', 'mode') != 'manual':
+        return {}
+
+    proxies = {}
+    for scheme in ('http', 'https'):
+        host = get_setting(f'org.gnome.system.proxy.{scheme}', 'host')
+        port = get_setting(f'org.gnome.system.proxy.{scheme}', 'port')
+        if host and port.isdigit():
+            proxies[scheme] = f'http://{host}:{port}'
+    return proxies
+
+
 def resolve_proxies(url: str) -> dict:
     """
-    Returns the proxy mapping requests will use for ``url``, normalizing the
-    ``socks://`` shorthand emitted by some proxy clients to ``socks5h://`` so
-    requests/urllib3 can parse it. On Windows, getproxies() also reads the
-    system proxy settings from the registry.
+    Returns the proxy mapping requests will use for ``url``, falling back to
+    GNOME desktop proxy settings when no HTTPS proxy is set in the environment,
+    and normalizing the ``socks://`` shorthand emitted by some proxy clients to
+    ``socks5h://`` so requests/urllib3 can parse it. On Windows, getproxies()
+    also reads the system proxy settings from the registry.
     """
-    proxies = {}
-    for scheme, value in requests.utils.get_environ_proxies(url).items():
+    proxies = dict(requests.utils.get_environ_proxies(url))
+    if not (proxies.get('https') or proxies.get('all')):
+        proxies.update(_get_gnome_system_proxy())
+    for scheme, value in proxies.items():
         if value.startswith('socks://'):
-            value = 'socks5h://' + value[len('socks://'):]
-        proxies[scheme] = value
+            proxies[scheme] = 'socks5h://' + value[len('socks://'):]
     return proxies
 
 

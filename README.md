@@ -102,7 +102,7 @@ Adjustable items in `node_get.py`:
 | `clean_existing_nodes` | Called first in `__main__` | Deletes files left by the previous run |
 | `write_base64_subscription` | Called last in `run` | Deduplicates by IP/host and encodes; does not scrape pages |
 
-The GitHub subscription respects `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` environment variables (and on native Windows, the system proxy from the registry). `socks://` is normalized to `socks5h://` automatically; if GitHub raw is blocked in your network, set `HTTPS_PROXY=http://127.0.0.1:<port>` in the same terminal before running the script, and check the `Proxy:` line printed before the fetch.
+The GitHub subscription respects `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` environment variables, falls back to GNOME desktop proxy settings (`org.gnome.system.proxy`) on Linux or the system proxy from the registry on Windows, and normalizes `socks://` to `socks5h://` automatically. Check the `Proxy:` line printed before the fetch; if it shows `none (direct)` and GitHub raw is blocked, set `HTTPS_PROXY=http://127.0.0.1:<port>` in the same terminal.
 
 If `nodes_output` already contains files and you only want to regenerate the merged subscription, run:
 
