@@ -120,6 +120,21 @@ def extract_node_ip(line: str) -> Optional[str]:
     return address.strip().strip('[]').lower()
 
 
+def resolve_proxies(url: str) -> dict:
+    """
+    Returns the proxy mapping requests will use for ``url``, normalizing the
+    ``socks://`` shorthand emitted by some proxy clients to ``socks5h://`` so
+    requests/urllib3 can parse it. On Windows, getproxies() also reads the
+    system proxy settings from the registry.
+    """
+    proxies = {}
+    for scheme, value in requests.utils.get_environ_proxies(url).items():
+        if value.startswith('socks://'):
+            value = 'socks5h://' + value[len('socks://'):]
+        proxies[scheme] = value
+    return proxies
+
+
 def write_base64_subscription(output_directory: str = 'nodes_output',
                               target_path: str = BASE64_OUTPUT_FILE) -> Optional[str]:
     """
@@ -543,11 +558,15 @@ class NodeCrawler:
         Returns:
             True when the subscription was saved, False otherwise.
         """
+        proxies = resolve_proxies(url)
+        active_proxy = proxies.get('https') or proxies.get('all') or 'none (direct)'
         print(f"\nFetching GitHub subscription: {url}")
+        print(f"    Proxy: {active_proxy}")
         for attempt in range(1, GITHUB_MAX_ATTEMPTS + 1):
             try:
                 response = self.session.get(url, timeout=TIMEOUT_SECONDS,
-                                            headers={'Connection': 'close'})
+                                            headers={'Connection': 'close'},
+                                            proxies=proxies)
                 response.raise_for_status()
                 response.encoding = 'utf-8'
                 content = response.text
@@ -555,12 +574,20 @@ class NodeCrawler:
                     raise ValueError("empty subscription content")
                 print(f"    Attempt {attempt}/{GITHUB_MAX_ATTEMPTS}: received {len(content)} chars")
                 return self._save_content(filename, content)
-            except (requests.RequestException, ValueError) as e:
+            except (requests.RequestException, ValueError, ImportError) as e:
                 print(f"    ✗ Attempt {attempt}/{GITHUB_MAX_ATTEMPTS} failed: "
                       f"{type(e).__name__} - {e}")
                 if attempt < GITHUB_MAX_ATTEMPTS:
                     print(f"    Waiting {GITHUB_RETRY_WAIT_SECONDS}s before retry...")
                     time.sleep(GITHUB_RETRY_WAIT_SECONDS)
+
+        if active_proxy == 'none (direct)':
+            print("    ✗ No proxy detected for HTTPS: requests connects directly and may be reset.")
+            print("      Set HTTPS_PROXY=http://127.0.0.1:<port> in the same terminal, or enable")
+            print("      the system proxy of your proxy client (native Windows Python reads it).")
+        else:
+            print("    ✗ Proxy is configured; check that the proxy client is running, the HTTP")
+            print("      port is correct, and raw.githubusercontent.com is routed through it.")
         return False
 
     def run(self, limit: int = 2) -> None:
