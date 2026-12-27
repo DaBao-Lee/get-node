@@ -12,7 +12,7 @@ This file is a standard subscription consisting of one base64 string; decoding i
 
 ---
 
-## 🀄 Quick Start (Chinese)
+## Quick Start
 
 1. Copy the subscription URL `https://raw.githubusercontent.com/DaBao-Lee/V2RayN-NodeShare/main/base64`.
 2. In v2rayN on Windows, open the subscription server settings, paste the URL and confirm, then go to the Servers menu and run a speed test on all servers; right-click the node with the lowest latency and set it as the active server.
