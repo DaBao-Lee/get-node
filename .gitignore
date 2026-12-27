@@ -3,3 +3,5 @@ node_modules/
 dist/
 __pycache__/
 *.pyc
+commit.bat
+commit.sh

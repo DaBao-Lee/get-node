@@ -1,12 +1,13 @@
 """
 NodeCrawler: A utility class for scraping V2Ray subscription links
-from specific web sources (yudou789 and mibei77) and downloading them.
+from specific web sources (yudou789, mibei77 and GitHub) and downloading them.
 """
 
 import requests
 import re
 import os
 import base64
+import json
 from typing import List, Tuple, Optional
 from urllib.parse import urljoin
 from bs4 import BeautifulSoup
@@ -18,6 +19,10 @@ DEFAULT_HEADERS = {
 }
 YUDOU_BASE_URL = "https://www.yudou99.com/"
 MIBEI_BASE_URL = "https://www.mibei77.com/category/jiedian"
+GITHUB_SOURCE_URL = "https://raw.githubusercontent.com/kooker/FreeSubsCheck/main/base64.txt"
+GITHUB_OUTPUT_FILENAME = "kooker.jp.txt"
+GITHUB_MAX_ATTEMPTS = 2
+GITHUB_RETRY_WAIT_SECONDS = 5
 TIMEOUT_SECONDS = 10
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 BASE64_OUTPUT_FILE = os.path.join(SCRIPT_DIR, "base64")
@@ -84,11 +89,43 @@ def extract_node_lines(content: str) -> List[str]:
 
     return [line.strip() for line in decoded.splitlines() if line.strip()]
 
+
+def extract_node_ip(line: str) -> Optional[str]:
+    """
+    Returns the server address (IP or hostname) of a share link, used as the
+    deduplication key. Returns None when the link cannot be parsed.
+    """
+    if '://' not in line:
+        return None
+    scheme, rest = line.split('://', 1)
+
+    if scheme.lower() == 'vmess':
+        try:
+            padded = rest + '=' * (-len(rest) % 4)
+            data = json.loads(base64.b64decode(padded).decode('utf-8'))
+            address = data.get('add')
+        except (ValueError, UnicodeDecodeError):
+            return None
+    else:
+        # User info may contain '@' in rare cases; the host follows the last '@'.
+        hostport = rest.rsplit('@', 1)[-1] if '@' in rest else rest
+        hostport = hostport.split('?', 1)[0].split('#', 1)[0].split('/', 1)[0]
+        if hostport.startswith('['):
+            address = hostport[1:].split(']', 1)[0]
+        else:
+            address = hostport.rsplit(':', 1)[0]
+
+    if not address:
+        return None
+    return address.strip().strip('[]').lower()
+
+
 def write_base64_subscription(output_directory: str = 'nodes_output',
                               target_path: str = BASE64_OUTPUT_FILE) -> Optional[str]:
     """
     Merges every `.txt` subscription in the output directory into one
-    base64-encoded blob and writes it to the repository root ``base64`` file.
+    base64-encoded blob, deduplicated by server IP/host, and writes it to the
+    repository root ``base64`` file.
 
     Args:
         output_directory: Directory holding the downloaded ``.txt`` subscriptions.
@@ -120,8 +157,10 @@ def write_base64_subscription(output_directory: str = 'nodes_output',
 
         before = len(node_lines)
         for line in extract_node_lines(content):
-            if line not in seen:
-                seen.add(line)
+            # Same IP/host with a different port, protocol or remark counts as a duplicate.
+            key = extract_node_ip(line) or line
+            if key not in seen:
+                seen.add(key)
                 node_lines.append(line)
         print(f"✓ {os.path.basename(filepath)}: {len(node_lines) - before} new nodes")
 
@@ -490,6 +529,40 @@ class NodeCrawler:
             print(f"✗ Download failed for {url} ({filename}): {type(e).__name__}")
             return False
 
+    def fetch_github_subscription(self, url: str = GITHUB_SOURCE_URL,
+                                  filename: str = GITHUB_OUTPUT_FILENAME) -> bool:
+        """
+        Downloads a subscription directly from GitHub raw, retrying up to
+        GITHUB_MAX_ATTEMPTS times with a GITHUB_RETRY_WAIT_SECONDS pause
+        between failures.
+
+        Args:
+            url: The GitHub raw subscription URL.
+            filename: Output filename inside the output directory.
+
+        Returns:
+            True when the subscription was saved, False otherwise.
+        """
+        print(f"\nFetching GitHub subscription: {url}")
+        for attempt in range(1, GITHUB_MAX_ATTEMPTS + 1):
+            try:
+                response = self.session.get(url, timeout=TIMEOUT_SECONDS,
+                                            headers={'Connection': 'close'})
+                response.raise_for_status()
+                response.encoding = 'utf-8'
+                content = response.text
+                if not content.strip():
+                    raise ValueError("empty subscription content")
+                print(f"    Attempt {attempt}/{GITHUB_MAX_ATTEMPTS}: received {len(content)} chars")
+                return self._save_content(filename, content)
+            except (requests.RequestException, ValueError) as e:
+                print(f"    ✗ Attempt {attempt}/{GITHUB_MAX_ATTEMPTS} failed: "
+                      f"{type(e).__name__} - {e}")
+                if attempt < GITHUB_MAX_ATTEMPTS:
+                    print(f"    Waiting {GITHUB_RETRY_WAIT_SECONDS}s before retry...")
+                    time.sleep(GITHUB_RETRY_WAIT_SECONDS)
+        return False
+
     def run(self, limit: int = 2) -> None:
         """
         Executes the full crawling workflow.
@@ -508,7 +581,10 @@ class NodeCrawler:
         mibei_results = self.crawl_mibei77(limit=limit)
         self.process_results(mibei_results, 'mibei77')
 
-        # 3. Merge the downloaded .txt subscriptions into the root base64 file.
+        # 3. Fetch the GitHub-hosted subscription (with retries and wait)
+        self.fetch_github_subscription()
+
+        # 4. Merge the downloaded .txt subscriptions into the root base64 file.
         write_base64_subscription(self.output_directory)
 
         print("\n" + "="*50)
