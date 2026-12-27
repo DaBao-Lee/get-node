@@ -1,103 +1,103 @@
 # 🌐 get-node
 
-> 这是一个自动更新的免费代理订阅，适用于 v2rayN、v2rayNG、NekoBox、FlClash 和 Shadowrocket。脚本抓取公开的中文节点分享站点，并把最新一批节点合并去重为一份列表。
+> An auto-updating free proxy subscription for v2rayN, v2rayNG, NekoBox, FlClash, and Shadowrocket. The script scrapes public Chinese node-sharing sites and merges the latest batch of nodes into a single deduplicated list.
 
-**订阅地址**，可粘贴到任何支持 base64 订阅的客户端：
+**Subscription URL**, paste into any client that supports base64 subscriptions:
 
 ```
 https://raw.githubusercontent.com/DaBao-Lee/V2RayN-NodeShare/main/base64
 ```
 
-该文件是标准订阅内容，由一整段 base64 字符串组成，解码后是按行排列的分享链接，包含 vless、trojan、ss 等协议。客户端会自动解码，你不需要手动逐条导入节点。
+This file is a standard subscription consisting of one base64 string; decoding it yields share links one per line, including vless, trojan, ss, and other protocols. Clients decode it automatically — you do not need to import nodes one by one manually.
 
 ---
 
-## 🀄 中文快速上手
+## 🀄 Quick Start (Chinese)
 
-1. 复制订阅地址 `https://raw.githubusercontent.com/DaBao-Lee/V2RayN-NodeShare/main/base64`。
-2. 在 Windows 的 v2rayN 中打开订阅服务器地址，粘贴订阅地址并确定，然后进入服务器菜单执行全部测速，右键延迟最低的节点并设为活动服务器。
-3. 在 Android 的 v2rayNG 或 NekoBox 中打开右上角订阅菜单，选择添加订阅，粘贴订阅地址并保存，下拉刷新后再执行一次测速。
-4. 在 iOS 的 Shadowrocket 中打开添加订阅，保持默认类型并粘贴订阅地址即可。Stash 与 Clash 类客户端需要 YAML 配置，请使用本仓库 nodes_output 目录中最新的 clash 配置文件。
-5. 使用规则模式或分应用代理，不要开启全局代理。让国内流量直连，只让需要代理的域名走节点，速度和兼容性都会更好。
-6. 连不上时依次更新订阅、更换节点、更换协议，例如 hysteria2 不通时切换到 vless 或 trojan。免费节点失效是常态，并不代表你的网络有故障。
+1. Copy the subscription URL `https://raw.githubusercontent.com/DaBao-Lee/V2RayN-NodeShare/main/base64`.
+2. In v2rayN on Windows, open the subscription server settings, paste the URL and confirm, then go to the Servers menu and run a speed test on all servers; right-click the node with the lowest latency and set it as the active server.
+3. In v2rayNG or NekoBox on Android, open the subscription menu in the top right, choose Add Subscription, paste the URL and save, then pull to refresh and run a speed test.
+4. In Shadowrocket on iOS, choose Add Subscription, leave the type at its default and paste the URL. Stash and Clash-style clients require a YAML config; use the latest clash config file in the `nodes_output` directory of this repository.
+5. Use rule mode or per-app proxying rather than global mode. Let domestic traffic go direct and only route the required domains through the node for better speed and compatibility.
+6. If you cannot connect, update the subscription, switch nodes, and switch protocols in order — for example, if hysteria2 does not work, try vless or trojan. Free nodes going dead is normal and does not mean your network is broken.
 
 ---
 
-## 💻 客户端下载
+## 💻 Client Downloads
 
-| 平台 | 获取方式 |
-|------|----------|
+| Platform | Where to get it |
+|----------|-----------------|
 | 💻 Windows | <https://github.com/2dust/v2rayN/releases> |
 | 🐧 Linux | <https://github.com/2dust/v2rayN/releases> |
 | 📱 Android | <https://github.com/2dust/v2rayNG/releases> |
-| 🍎 iOS | 在 App Store 搜索 Shadowrocket 或 Stash，通常需要非中国大陆地区的 Apple ID |
-| 🖥 跨平台图形客户端 | <https://github.com/chen08209/FlClash/releases>，<https://github.com/hiddify/hiddify-next/releases> |
+| 🍎 iOS | Search for Shadowrocket or Stash in the App Store; usually requires a non-Mainland-China Apple ID |
+| 🖥 Cross-platform GUI clients | <https://github.com/chen08209/FlClash/releases>, <https://github.com/hiddify/hiddify-next/releases> |
 
-请只从官方仓库下载客户端。第三方修改版 v2rayN 是常见的恶意软件渠道，被篡改的客户端能读取你导入的每一个订阅。
-
----
-
-## 💻 各客户端导入指南
-
-| 客户端 | 平台 | 导入方法 |
-|--------|------|----------|
-| **v2rayN** | Windows | 进入订阅菜单添加订阅服务器，粘贴订阅地址，再进入服务器菜单执行测速 |
-| **v2rayNG** | Android | 在订阅页面点击加号，粘贴订阅地址，刷新后执行测速 |
-| **NekoBox / Hiddify** | Android、iOS、桌面端 | 在配置文件页面添加订阅地址 |
-| **FlClash** | Android、桌面端 | 在配置页面添加远程配置并填入订阅地址 |
-| **Shadowrocket** | iOS | 进入订阅页面添加订阅，粘贴订阅地址 |
-| **Stash / Surge** | iOS | 需要 YAML 配置，请使用本仓库 nodes_output 目录中最新的 clash 配置文件 |
-| **sing-box** | 全平台 | 使用指向同一地址的 url 订阅配置块，或逐条导入节点 |
-
-导入后务必执行一次延迟测试，并选择延迟最低的可用节点。免费节点列表按来源顺序排列，并不按质量排序。
+Only download clients from official repositories. Third-party modified builds of v2rayN are a common malware vector — a tampered client can read every subscription you import.
 
 ---
 
-## ⚙️ 列表生成流程
+## 💻 Import Guides by Client
+
+| Client | Platform | How to import |
+|--------|----------|---------------|
+| **v2rayN** | Windows | Add a subscription server from the subscription menu, paste the URL, then run a speed test from the Servers menu |
+| **v2rayNG** | Android | Tap the plus sign on the subscription page, paste the URL, refresh and run a speed test |
+| **NekoBox / Hiddify** | Android, iOS, desktop | Add the subscription URL on the profiles page |
+| **FlClash** | Android, desktop | Add a remote config on the config page and enter the subscription URL |
+| **Shadowrocket** | iOS | Add a subscription on the subscription page and paste the URL |
+| **Stash / Surge** | iOS | Requires a YAML config; use the latest clash config file in the `nodes_output` directory of this repository |
+| **sing-box** | All platforms | Use a `url` subscription block pointing to the same URL, or import nodes one by one |
+
+After importing, always run a latency test and pick the lowest-latency working node. The free node list is ordered by source, not by quality.
+
+---
+
+## ⚙️ How the List Is Generated
 
 ```
 get-node/
-├── node_get.py               抓取、提取、下载、合并并生成 base64
-├── nodes_output/             各来源当日原始订阅
-│   ├── yudou789_1_..._v2ray.txt   与   yudou789_1_..._clash.yaml
-│   └── mibei77_1_..._v2ray.txt    与   mibei77_1_..._clash.yaml
-├── base64                    发布用的合并去重订阅
-├── commit.sh / commit.bat    暂存改动、按时间戳提交并推送
+├── node_get.py                scrapes, extracts, downloads, merges and generates base64
+├── nodes_output/              raw subscriptions from each source for the current day
+│   ├── yudou789_1_..._v2ray.txt    and   yudou789_1_..._clash.yaml
+│   └── mibei77_1_..._v2ray.txt     and   mibei77_1_..._clash.yaml
+├── base64                     merged and deduplicated subscription for publishing
+├── commit.sh / commit.bat     stages changes, commits with a timestamp and pushes
 └── README.md
 ```
 
-`node_get.py` 按以下步骤运行。
+`node_get.py` runs through the following steps.
 
-1. 清理 nodes_output 目录中的 txt、yaml 和 yml 文件，避免把旧日期的结果混入本次运行。
-2. 抓取 yudou99.com 和 mibei77.com 的列表页，并取每个站点最新的两篇文章。两个站点都用 h2.item-heading 中的 a 标签列出文章，订阅链接位于详情页正文，其中 yudou99 使用 cl-hidden-content 容器，mibei77 使用 wp-posts-content 容器或解锁后的内容容器。
-3. 从每篇文章正文提取 txt 和 yaml 两种订阅链接。上游页面常把两个网址连在一起且中间没有空格，解析器会在每个 http 之前插入换行后再匹配，避免一条正则把两个链接吞成无效地址。
-4. 将 txt 订阅下载为 V2Ray、Shadowrocket 和 NekoBox 通用格式，将 yaml 订阅下载为 Clash Meta 格式，全部保存到 nodes_output 目录。
-5. 解码每个 txt 文件，按首次出现的顺序对分享链接去重，再将全部链接做 base64 编码并写入仓库根目录的 base64 文件。如果本次运行没有拿到任何节点，原有 base64 文件保持不变。
-6. 使用 commit.sh 或 commit.bat 发布，脚本会暂存全部改动，以当前时间戳作为提交信息并完成推送。
+1. Removes `.txt`, `.yaml` and `.yml` files from `nodes_output` so results from an earlier day are not mixed into the current run.
+2. Scrapes the listing pages of yudou99.com and mibei77.com and takes the two latest posts from each site. Both sites list posts as `a` tags inside `h2.item-heading`; subscription links live in the detail page body — yudou99 uses the `cl-hidden-content` container, while mibei77 uses `wp-posts-content` or the unlocked content container.
+3. Extracts both `txt` and `yaml` subscription links from each post body. Upstream pages often concatenate the two URLs with no space between them, so the parser inserts a newline before each `http` before matching, preventing a single regex from swallowing both links into one invalid URL.
+4. Downloads the `txt` subscriptions in the common V2Ray / Shadowrocket / NekoBox format and the `yaml` subscriptions in Clash Meta format, saving all of them to `nodes_output`.
+5. Decodes every `txt` file, deduplicates share links in order of first appearance, then base64-encodes all links and writes the result to `base64` in the repository root. If the run yields no nodes, the existing `base64` file is left unchanged.
+6. Publishes using `commit.sh` or `commit.bat`, which stages all changes, commits with the current timestamp as the message, and pushes.
 
-本仓库没有配置 GitHub Actions，只有每次在本地重新运行抓取脚本后才会推送更新。
+GitHub Actions is not configured for this repository; updates are only pushed after manually rerunning the scraper locally.
 
 ---
 
-## 🔁 自行运行抓取脚本
+## 🔁 Running the Scraper Yourself
 
 ```bash
 pip install requests beautifulsoup4
 python node_get.py
 ```
 
-`node_get.py` 中可调整的项如下表。
+Adjustable items in `node_get.py`:
 
-| 名称 | 默认值 | 用途 |
-|------|--------|------|
-| `NodeCrawler` 的 `output_directory` | `nodes_output` | 原始订阅的保存目录 |
-| `run` 与 `crawl_*` 的 `limit` | `2` | 每个来源抓取的最新文章数 |
-| `BASE64_OUTPUT_FILE` | 仓库根目录的 `base64` | 发布订阅的输出路径 |
-| `TIMEOUT_SECONDS` | `10` | 单次 HTTP 请求的超时秒数 |
-| `clean_existing_nodes` | 在 `__main__` 中首先调用 | 删除上一次运行留下的文件 |
-| `write_base64_subscription` | 在 `run` 的最后调用 | 只做合并与编码，不抓取页面 |
+| Name | Default | Purpose |
+|------|---------|---------|
+| `output_directory` of `NodeCrawler` | `nodes_output` | Directory where raw subscriptions are saved |
+| `limit` of `run` and `crawl_*` | `2` | Number of latest posts fetched per source |
+| `BASE64_OUTPUT_FILE` | `base64` in the repository root | Output path of the published subscription |
+| `TIMEOUT_SECONDS` | `10` | Timeout in seconds for each HTTP request |
+| `clean_existing_nodes` | Called first in `__main__` | Deletes files left by the previous run |
+| `write_base64_subscription` | Called last in `run` | Only merges and encodes; does not scrape pages |
 
-如果 nodes_output 目录中已经有文件，只想重新合并生成订阅，可以执行下面的命令。
+If `nodes_output` already contains files and you only want to regenerate the merged subscription, run:
 
 ```bash
 python -c "import node_get; node_get.write_base64_subscription()"
@@ -105,12 +105,12 @@ python -c "import node_get; node_get.write_base64_subscription()"
 
 ---
 
-## 📡 更多免费节点来源
+## 📡 More Free Node Sources
 
-建议多备几个来源，避免某个上游失效后直接断网。
+It is a good idea to keep several sources on hand so a single upstream failure does not leave you without a connection.
 
-| 提供者 | 网址 |
-|--------|------|
+| Provider | URL |
+|----------|-----|
 | 🎯 85la | <https://www.85la.com/> |
 | 🐣 xiaoqie | <https://lovetoshare.top/> |
 | 🧠 kejiwangluo | <https://www.xinye.eu.org/> |
@@ -118,16 +118,16 @@ python -c "import node_get; node_get.write_base64_subscription()"
 | ⚡ runfacishan | <https://d.zrf.me/vless-base64> |
 | 🌀 ripaojiedian | <https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub> |
 
-最后两条是可以直接粘贴使用的订阅地址，其余站点每天发布新文章。
+The last two are subscription URLs you can paste directly; the other sites publish new posts daily.
 
 ---
 
-## 🎥 YouTube 节点频道
+## 🎥 YouTube Node Channels
 
-以下创作者经常发布节点链接和使用教程，在抓取列表失效时可以作为补充。
+The following creators regularly post node links and tutorials, and can serve as a fallback when scraped lists stop working.
 
-| 频道 | 链接 |
-|------|------|
+| Channel | Link |
+|---------|------|
 | 🌊 Yudou | <https://www.youtube.com/@yudou> |
 | 🚀 ZYFXS | <https://www.youtube.com/@ZYFXS> |
 | ⚡ Kuaizui | <https://www.youtube.com/@kuaizui> |
@@ -136,27 +136,27 @@ python -c "import node_get; node_get.write_base64_subscription()"
 | 🧭 Independent Thinking | <https://www.youtube.com/@独立思维-online> |
 | 📦 Resource Sharing Hub | <https://www.youtube.com/@ziyuanfenxiangba> |
 
-订阅链接通常放在视频简介中。
+Subscription links are usually in the video descriptions.
 
-**推荐教程**
+**Recommended tutorials**
 
-<https://www.youtube.com/watch?v=OOwRoP_SWzk>。这条教程演示如何用 Cloudflare Worker 生成自己的 VLESS 节点，从而不再依赖陌生人的出口服务器。
+<https://www.youtube.com/watch?v=OOwRoP_SWzk> — demonstrates how to generate your own VLESS nodes with a Cloudflare Worker, so you no longer rely on strangers' exit servers.
 
-<https://www.youtube.com/watch?v=F02YldyO6sk>。这条教程手把手演示 v2rayN 在电脑和手机上的使用方法。
+<https://www.youtube.com/watch?v=F02YldyO6sk> — a step-by-step guide to using v2rayN on both desktop and mobile.
 
-<https://www.youtube.com/watch?v=Axtc-pfua5w&pp=0gcJCfcAhR29_xXO>。这条教程介绍最新版 v2rayN 导入节点的四种方法以及节点分组。
+<https://www.youtube.com/watch?v=Axtc-pfua5w&pp=0gcJCfcAhR29_xXO> — covers four ways to import nodes in the latest v2rayN, plus node grouping.
 
-<https://www.youtube.com/watch?v=M0xbnQTPCCc>。这条教程介绍新版 v2rayN 的功能优化。
-
----
-
-## 🙌 支持本项目
-
-- 给仓库点星标，让更多人能找到这份列表。
-- Fork 仓库并按自己的计划运行抓取脚本，如果你新增了节点来源，欢迎提交 Pull Request。
-- 当订阅连续一整天没有可用节点，或上游页面改版导致抓取失败时，请提交 Issue。
-- 把本项目分享给需要的人。
+<https://www.youtube.com/watch?v=M0xbnQTPCCc> — introduces the improvements in the new version of v2rayN.
 
 ---
 
-*节点来自公开渠道，仅用于互通性测试和个人使用。抓取脚本与列表均按现状提供，不保证可用性、速度或任何特定用途的适用性。*
+## 🙌 Support This Project
+
+- Star the repository so more people can find this list.
+- Fork it and run the scraper on your own schedule; Pull Requests adding new node sources are welcome.
+- Open an Issue if there are no working nodes for a full day, or if an upstream page redesign breaks scraping.
+- Share this project with anyone who needs it.
+
+---
+
+*Nodes come from public sources and are intended only for interoperability testing and personal use. Both the scraper and the list are provided as-is, with no guarantee of availability, speed, or fitness for any particular purpose.*
