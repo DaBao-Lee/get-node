@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 commit.bat
 commit.sh
+.env
