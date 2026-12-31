@@ -231,28 +231,27 @@ def print_startup_info(qilan_parser: QilanParser,
     cookie_ok = bool(config.QILAN_COOKIE)
 
     print("\n" + "=" * 60)
-    print("爬取配置")
+    print("Crawl Configuration")
     print("=" * 60)
-    print("[环境探测]")
-    print(f"  代理        : {'✓ ' + proxy if proxy else '✗ 未检测到代理（GitHub / qilan 可能直连失败）'}")
-    print(f"  qilan Cookie: {'✓ 已提供' if cookie_ok else '✗ 未提供（qilan 无法返回分享链接）'}")
-    print("\n[爬取方式]")
-    print(f"  网站抓取  : {'启用' if config.ENABLE_SITE_CRAWL else '关闭'}")
-    print(f"    站点    : yudou99 ({YUDOU_BASE_URL}), mibei77 ({MIBEI_BASE_URL})")
-    print(f"    limit   : {limit} 篇/站；缓存新鲜窗口 {limit} 天")
-    print(f"  GitHub    : {'启用' if config.ENABLE_GITHUB else '关闭'}")
-    print(f"    地址    : {config.GITHUB_SOURCE_URL}")
-    print(f"    输出    : {config.GITHUB_OUTPUT_FILENAME}；最大重试 {config.GITHUB_MAX_ATTEMPTS} 次"
-          f"（间隔 {config.GITHUB_RETRY_WAIT_SECONDS} 秒）")
-    print(f"  qilan API : {'启用' if config.ENABLE_QILAN else '关闭'}")
-    print(f"    地址    : {qilan_parser.url}")
-    print(f"    limit   : {config.QILAN_LIMIT}；"
-          f"输出 {config.QILAN_OUTPUT_FILENAME} (base64)")
-    print("\n[输出]")
-    print(f"  目录      : {os.path.abspath(output_directory)}")
-    print(f"  合并订阅  : {BASE64_OUTPUT_FILE}")
+    print("[Environment]")
+    print(f"  Proxy        : {'✓ ' + proxy if proxy else '✗ none detected (GitHub / qilan may fail on direct connection)'}")
+    print(f"  qilan Cookie : {'✓ provided' if cookie_ok else '✗ missing (qilan will not return share links)'}")
+    print("\n[Sources]")
+    print(f"  Website crawl : {'enabled' if config.ENABLE_SITE_CRAWL else 'disabled'}")
+    print(f"    Sites       : yudou99 ({YUDOU_BASE_URL}), mibei77 ({MIBEI_BASE_URL})")
+    print(f"    Limit       : {limit} posts/site; freshness window {limit} day(s)")
+    print(f"  GitHub        : {'enabled' if config.ENABLE_GITHUB else 'disabled'}")
+    print(f"    URL         : {config.GITHUB_SOURCE_URL}")
+    print(f"    Output      : {config.GITHUB_OUTPUT_FILENAME}; max {config.GITHUB_MAX_ATTEMPTS} attempts"
+          f" (wait {config.GITHUB_RETRY_WAIT_SECONDS}s between failures)")
+    print(f"  qilan API     : {'enabled' if config.ENABLE_QILAN else 'disabled'}")
+    print(f"    URL         : {qilan_parser.url}")
+    print(f"    Limit       : {config.QILAN_LIMIT}; output {config.QILAN_OUTPUT_FILENAME} (base64)")
+    print("\n[Output]")
+    print(f"  Directory    : {os.path.abspath(output_directory)}")
+    print(f"  Subscription : {BASE64_OUTPUT_FILE}")
     print("=" * 60)
-    print("开始爬取...\n")
+    print("Starting crawl...\n")
 
 
 def main(limit: Optional[int] = None,
@@ -278,17 +277,17 @@ def main(limit: Optional[int] = None,
 
     # 1. Website crawling (yudou99 / mibei77)
     if not config.ENABLE_SITE_CRAWL:
-        summary['site'] = ('关闭', 0, 0, 0, '否')
-        print("[1/4] 网站抓取: - 已关闭")
+        summary['site'] = ('disabled', 0, 0, 0, 0)
+        print("[1/4] Website crawl: - disabled")
     elif has_recent_subscriptions(output_directory, days=limit):
         cached_files = len([
             n for n in os.listdir(output_directory)
             if n.startswith(('yudou789_', 'mibei77_'))
             and n.endswith(('.txt', '.yaml', '.yml'))
         ]) if os.path.isdir(output_directory) else 0
-        summary['site'] = ('跳过缓存', count_txt_nodes(output_directory, 'yudou789_'),
-                           count_txt_nodes(output_directory, 'mibei77_'), cached_files, '否')
-        print(f"[1/4] 网站抓取: ⏭ 跳过（{limit} 天内已有站点订阅文件）| 重试: 否")
+        summary['site'] = ('skipped', count_txt_nodes(output_directory, 'yudou789_'),
+                           count_txt_nodes(output_directory, 'mibei77_'), cached_files, 0)
+        print(f"[1/4] Website crawl: ⏭ skipped (fresh site files within {limit} day(s)) | retries: 0")
     else:
         with quiet():
             clean_existing_nodes(output_directory)
@@ -299,35 +298,35 @@ def main(limit: Optional[int] = None,
         yudou_nodes = count_txt_nodes(output_directory, 'yudou789_')
         mibei_nodes = count_txt_nodes(output_directory, 'mibei77_')
         ok = (yudou_files + mibei_files) > 0
-        summary['site'] = ('成功' if ok else '失败', yudou_nodes, mibei_nodes,
-                           yudou_files + mibei_files, '否')
-        print(f"[1/4] 网站抓取: {'✓ 成功' if ok else '✗ 失败'} | 重试: 否 | "
-              f"节点: yudou99 {yudou_nodes}, mibei77 {mibei_nodes} "
-              f"({yudou_files + mibei_files} 个订阅文件)")
+        summary['site'] = ('OK' if ok else 'FAILED', yudou_nodes, mibei_nodes,
+                           yudou_files + mibei_files, 0)
+        print(f"[1/4] Website crawl: {'✓ OK' if ok else '✗ FAILED'} | retries: 0 | "
+              f"nodes: yudou99 {yudou_nodes}, mibei77 {mibei_nodes} "
+              f"({yudou_files + mibei_files} subscription files)")
 
     # 2. GitHub subscription (with retries and wait)
     if config.ENABLE_GITHUB:
         with quiet():
             github_ok = github_fetcher.fetch()
         retries = max(0, github_fetcher.last_attempts - 1)
-        summary['github'] = ('成功' if github_ok else '失败',
+        summary['github'] = ('OK' if github_ok else 'FAILED',
                              github_fetcher.last_node_count, retries)
-        print(f"[2/4] GitHub订阅: {'✓ 成功' if github_ok else '✗ 失败'} | "
-              f"重试: {retries} 次 | 节点: {github_fetcher.last_node_count}")
+        print(f"[2/4] GitHub       : {'✓ OK' if github_ok else '✗ FAILED'} | "
+              f"retries: {retries} | nodes: {github_fetcher.last_node_count}")
     else:
-        summary['github'] = ('关闭', 0, 0)
-        print("[2/4] GitHub订阅: - 已关闭")
+        summary['github'] = ('disabled', 0, 0)
+        print("[2/4] GitHub       : - disabled")
 
     # 3. Qilan API
     if config.ENABLE_QILAN:
         with quiet():
             qilan_ok = qilan_parser.run()
-        summary['qilan'] = ('成功' if qilan_ok else '失败', qilan_parser.last_link_count, 0)
-        print(f"[3/4] qilan API : {'✓ 成功' if qilan_ok else '✗ 失败'} | "
-              f"重试: 0 次 | 节点: {qilan_parser.last_link_count}")
+        summary['qilan'] = ('OK' if qilan_ok else 'FAILED', qilan_parser.last_link_count, 0)
+        print(f"[3/4] qilan API    : {'✓ OK' if qilan_ok else '✗ FAILED'} | "
+              f"retries: 0 | nodes: {qilan_parser.last_link_count}")
     else:
-        summary['qilan'] = ('关闭', 0, 0)
-        print("[3/4] qilan API : - 已关闭")
+        summary['qilan'] = ('disabled', 0, 0)
+        print("[3/4] qilan API    : - disabled")
 
     # 4. Deduplicate and merge the three sources' .txt subscriptions
     with quiet():
@@ -340,22 +339,23 @@ def main(limit: Optional[int] = None,
             merged_nodes = len(decode_node_lines(f.read()))
     except (IOError, TypeError):
         merged_nodes = 0
-    print(f"[4/4] 去重合并  : {'✓ 完成' if target_path else '✗ 无节点'} | "
-          f"原始 {raw_nodes} → 去重后 {merged_nodes} 个节点 ({txt_count} 个订阅文件)")
+    print(f"[4/4] Merge & dedup: {'✓ done' if target_path else '✗ no nodes'} | "
+          f"raw {raw_nodes} → {merged_nodes} unique nodes ({txt_count} txt files)")
 
     site_status, yudou_nodes, mibei_nodes, site_files, site_retries = summary['site']
     gh_status, gh_nodes, gh_retries = summary['github']
     qilan_status, qilan_nodes, qilan_retries = summary['qilan']
     print("\n" + "=" * 60)
-    print("爬取汇总")
+    print("Crawl Summary")
     print("=" * 60)
-    print(f"  网站抓取  : {site_status}（重试 {site_retries}） | "
-          f"yudou99 {yudou_nodes}, mibei77 {mibei_nodes} | {site_files} 个文件")
-    print(f"  GitHub    : {gh_status}（重试 {gh_retries} 次） | {gh_nodes} 个节点")
-    print(f"  qilan API : {qilan_status}（重试 {qilan_retries} 次） | {qilan_nodes} 个节点")
+    print(f"  Website crawl : {site_status} (retries: {site_retries}) | "
+          f"yudou99 {yudou_nodes}, mibei77 {mibei_nodes} | {site_files} files")
+    print(f"  GitHub        : {gh_status} (retries: {gh_retries}) | {gh_nodes} nodes")
+    print(f"  qilan API     : {qilan_status} (retries: {qilan_retries}) | {qilan_nodes} nodes")
     print("  " + "-" * 56)
-    print(f"  去重合并  : {raw_nodes} → {merged_nodes} 个节点（去重 {raw_nodes - merged_nodes} 个）")
-    print(f"  订阅输出  : {target_path or BASE64_OUTPUT_FILE}")
+    print(f"  Merged        : {raw_nodes} → {merged_nodes} nodes "
+          f"({raw_nodes - merged_nodes} duplicates removed)")
+    print(f"  Subscription  : {target_path or BASE64_OUTPUT_FILE}")
     print("=" * 60)
 
 
