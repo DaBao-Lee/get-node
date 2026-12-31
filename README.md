@@ -66,6 +66,7 @@ get-node/
 │   └── qilan.txt                  share links parsed from the qilan API
 ├── base64                     merged and IP-deduplicated subscription for publishing
 ├── commit.sh / commit.bat     local-only helper scripts (gitignored)
+├── .env                       local-only QILAN_COOKIE (gitignored, not committed)
 ├── scripts/                   auxiliary modules
 │   ├── site_crawler.py            scrapes yudou99/mibei77 and downloads .txt/.yaml subscriptions
 │   ├── github_parser.py           fetches and parses the GitHub-hosted subscription
@@ -75,11 +76,11 @@ get-node/
 
 `main.py` calls `scripts/site_crawler.py`, `scripts/github_parser.py` and `scripts/qilan_parser.py` and runs through the following steps.
 
-1. Checks whether `nodes_output` already has both a `.txt` and a `.yaml`/`.yml` subscription modified within `limit` days (ignoring the GitHub file). If so, site crawling is skipped and only the refreshing GitHub subscription is fetched; otherwise old `.txt`, `.yaml` and `.yml` files are removed before a fresh crawl.
+1. Prints the startup configuration (proxy detection, qilan cookie status, per-source limits and URLs), then checks whether `nodes_output` already has both a `.txt` and a `.yaml`/`.yml` subscription modified within `SITE_CRAWL_LIMIT` days (ignoring `kooker.jp.txt` and `qilan.txt`). If so, site crawling is skipped and only the refreshing GitHub and qilan subscriptions are fetched; otherwise old `.txt`, `.yaml` and `.yml` files are removed before a fresh crawl. Detailed crawl logs are hidden by default; each source reports success/failure, retries and node counts, followed by a summary.
 2. Scrapes the listing pages of yudou99.com and mibei77.com and takes the two latest posts from each site. Both sites list posts as `a` tags inside `h2.item-heading`; subscription links live in the detail page body — yudou99 uses the `cl-hidden-content` container, while mibei77 uses `wp-posts-content` or the unlocked content container.
 3. Extracts both `txt` and `yaml` subscription links from each post body. Upstream pages often concatenate the two URLs with no space between them, so the parser inserts a newline before each `http` before matching, preventing a single regex from swallowing both links into one invalid URL.
 4. Downloads the `txt` subscriptions in the common V2Ray / Shadowrocket / NekoBox format and the `yaml` subscriptions in Clash Meta format, saving all of them to `nodes_output`.
-5. Fetches the GitHub-hosted subscription from `kooker/FreeSubsCheck` into `nodes_output/kooker.jp.txt`, retrying up to 2 times with a 5-second wait between attempts.
+5. Fetches the GitHub-hosted subscription from `kooker/FreeSubsCheck` into `nodes_output/kooker.jp.txt`, retrying up to `GITHUB_MAX_ATTEMPTS` attempts with a 5-second wait between failures.
 6. Requests the qilan node API through the configured proxy with the `limit` query parameter from `config.QILAN_LIMIT` and the session cookie from `config.QILAN_COOKIE`, extracts share links from the returned node entries, base64-encodes them and saves the blob to `nodes_output/qilan.txt`. Without the cookie the API returns empty `link` fields and caps results at 50; no file is written when no links are available.
 7. Decodes every `txt` file from the three sources (website crawl, GitHub, qilan), deduplicates by server IP/host in order of first appearance across all of them, then base64-encodes the merged links and writes the result to `base64` in the repository root. If the run yields no nodes, the existing `base64` file is left unchanged.
 8. Publishes using `commit.sh` or `commit.bat`, which stages all changes, commits with the current timestamp as the message, and pushes. Both helper scripts are ignored by `.gitignore` and kept local only.
@@ -111,12 +112,13 @@ Most debug-friendly settings live in `config.py`:
 | `GITHUB_RETRY_WAIT_SECONDS` | `5` | Wait in seconds between GitHub retry attempts |
 | `PROXY_URL` | `None` | Explicit proxy for GitHub and qilan; `None` uses environment / GNOME system proxy |
 | `ENABLE_SITE_CRAWL` / `ENABLE_GITHUB` / `ENABLE_QILAN` | `True` | Debug switches to skip any individual source |
+| `VERBOSE` | `False` | Show full detailed crawl logs instead of the concise status lines |
 
 `BASE64_OUTPUT_FILE` in `main.py` (`base64` in the repository root) is the output path of the published subscription.
 
 Note: qilan requires a valid session cookie to return share links and more than 50 entries. Put it in the gitignored `.env` file as `QILAN_COOKIE=...` (or set the `QILAN_COOKIE` environment variable, which takes precedence); when the cookie expires, update `.env`. `QilanParser` skips entries without a link.
 
-The GitHub subscription respects `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` environment variables, falls back to GNOME desktop proxy settings (`org.gnome.system.proxy`) on Linux or the system proxy from the registry on Windows, and normalizes `socks://` to `socks5h://` automatically. Check the `Proxy:` line printed before the fetch; if it shows `none (direct)` and GitHub raw is blocked, set `HTTPS_PROXY=http://127.0.0.1:<port>` in the same terminal.
+GitHub and qilan respect `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` environment variables, fall back to GNOME desktop proxy settings (`org.gnome.system.proxy`) on Linux or the system proxy from the registry on Windows, and normalize `socks://` to `socks5h://` automatically. Set `PROXY_URL` in `config.py` to force a specific proxy. Check the proxy line in the startup configuration; if no proxy is detected and GitHub raw is blocked, set `HTTPS_PROXY=http://127.0.0.1:<port>` in the same terminal.
 
 If `nodes_output` already contains files and you only want to regenerate the merged subscription, run:
 
