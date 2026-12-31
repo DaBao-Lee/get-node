@@ -69,7 +69,7 @@ get-node/
 
 `node_get.py` runs through the following steps.
 
-1. Removes `.txt`, `.yaml` and `.yml` files from `nodes_output` so results from an earlier day are not mixed into the current run.
+1. Checks whether `nodes_output` already has both a `.txt` and a `.yaml`/`.yml` subscription modified within `limit` days (ignoring the GitHub file). If so, site crawling is skipped and only the refreshing GitHub subscription is fetched; otherwise old `.txt`, `.yaml` and `.yml` files are removed before a fresh crawl.
 2. Scrapes the listing pages of yudou99.com and mibei77.com and takes the two latest posts from each site. Both sites list posts as `a` tags inside `h2.item-heading`; subscription links live in the detail page body — yudou99 uses the `cl-hidden-content` container, while mibei77 uses `wp-posts-content` or the unlocked content container.
 3. Extracts both `txt` and `yaml` subscription links from each post body. Upstream pages often concatenate the two URLs with no space between them, so the parser inserts a newline before each `http` before matching, preventing a single regex from swallowing both links into one invalid URL.
 4. Downloads the `txt` subscriptions in the common V2Ray / Shadowrocket / NekoBox format and the `yaml` subscriptions in Clash Meta format, saving all of them to `nodes_output`.
@@ -93,13 +93,13 @@ Adjustable items in `node_get.py`:
 | Name | Default | Purpose |
 |------|---------|---------|
 | `output_directory` of `NodeCrawler` | `nodes_output` | Directory where raw subscriptions are saved |
-| `limit` of `run` and `crawl_*` | `2` | Number of latest posts fetched per source |
+| `limit` of `run` and `crawl_*` | `2` | Number of latest posts fetched per source, and freshness window in days for skipping site crawling |
 | `BASE64_OUTPUT_FILE` | `base64` in the repository root | Output path of the published subscription |
 | `TIMEOUT_SECONDS` | `10` | Timeout in seconds for each HTTP request |
 | `GITHUB_SOURCE_URL` | `kooker/FreeSubsCheck` raw `base64.txt` | GitHub subscription URL |
 | `GITHUB_MAX_ATTEMPTS` | `2` | Maximum attempts for the GitHub subscription |
 | `GITHUB_RETRY_WAIT_SECONDS` | `5` | Wait in seconds between GitHub retry attempts |
-| `clean_existing_nodes` | Called first in `__main__` | Deletes files left by the previous run |
+| `clean_existing_nodes` | Called in `run` before crawling | Deletes files left by the previous run only when site crawling is needed |
 | `write_base64_subscription` | Called last in `run` | Deduplicates by IP/host and encodes; does not scrape pages |
 
 The GitHub subscription respects `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` environment variables, falls back to GNOME desktop proxy settings (`org.gnome.system.proxy`) on Linux or the system proxy from the registry on Windows, and normalizes `socks://` to `socks5h://` automatically. Check the `Proxy:` line printed before the fetch; if it shows `none (direct)` and GitHub raw is blocked, set `HTTPS_PROXY=http://127.0.0.1:<port>` in the same terminal.

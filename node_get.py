@@ -246,6 +246,46 @@ class NodeCrawler:
         if not os.path.exists(self.output_directory):
             os.makedirs(self.output_directory)
 
+    def has_recent_subscriptions(self, days: int = 2) -> bool:
+        """
+        Returns True when nodes_output already contains both a `.txt` and a
+        `.yaml`/`.yml` subscription modified within ``days`` days.
+
+        The GitHub subscription is excluded because it refreshes on every run
+        and would otherwise make stale site files look fresh.
+        """
+        if not os.path.isdir(self.output_directory):
+            return False
+
+        cutoff = time.time() - days * 86400
+        has_txt = False
+        has_yaml = False
+
+        for filename in os.listdir(self.output_directory):
+            if filename == GITHUB_OUTPUT_FILENAME:
+                continue
+            if filename.endswith('.txt'):
+                is_yaml = False
+            elif filename.endswith(('.yaml', '.yml')):
+                is_yaml = True
+            else:
+                continue
+
+            try:
+                mtime = os.path.getmtime(os.path.join(self.output_directory, filename))
+            except OSError:
+                continue
+
+            if mtime >= cutoff:
+                if is_yaml:
+                    has_yaml = True
+                else:
+                    has_txt = True
+            if has_txt and has_yaml:
+                return True
+
+        return False
+
     def _fetch_page_content(self, url: str) -> Optional[str]:
         """
         Fetches the raw text content of a given URL with a timeout.
@@ -623,18 +663,25 @@ class NodeCrawler:
         Executes the full crawling workflow.
 
         Args:
-            limit: The number of latest nodes to crawl from each site.
+            limit: The number of latest nodes to crawl from each site, and the
+                freshness window in days for skipping site crawling.
         """
         print("\n🚀 Node Crawler Execution Start")
         print(f"Output Directory: {os.path.abspath(self.output_directory)}")
 
-        # 1. Crawl and Process Yudou789
-        yudou_results = self.crawl_yudou789(limit=limit)
-        self.process_results(yudou_results, 'yudou789')
+        if self.has_recent_subscriptions(days=limit):
+            print(f"\n⏭ Fresh .txt and .yaml files found within {limit} day(s); "
+                  "skipping site crawling.")
+        else:
+            clean_existing_nodes(self.output_directory)
 
-        # 2. Crawl and Process Mibei77
-        mibei_results = self.crawl_mibei77(limit=limit)
-        self.process_results(mibei_results, 'mibei77')
+            # 1. Crawl and Process Yudou789
+            yudou_results = self.crawl_yudou789(limit=limit)
+            self.process_results(yudou_results, 'yudou789')
+
+            # 2. Crawl and Process Mibei77
+            mibei_results = self.crawl_mibei77(limit=limit)
+            self.process_results(mibei_results, 'mibei77')
 
         # 3. Fetch the GitHub-hosted subscription (with retries and wait)
         self.fetch_github_subscription()
@@ -653,7 +700,6 @@ if __name__ == '__main__':
     """
     try:
         crawler = NodeCrawler()
-        clean_existing_nodes(crawler.output_directory)
         crawler.run(limit=2)
     except KeyboardInterrupt:
         print("\n\n⚠ User interrupted the process.")
