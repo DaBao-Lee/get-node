@@ -8,8 +8,8 @@ import io
 import json
 import os
 import sys
-import time
 from contextlib import contextmanager
+from datetime import datetime
 from typing import List, Optional
 
 import config
@@ -89,18 +89,21 @@ def extract_node_ip(line: str) -> Optional[str]:
     return address.strip().strip('[]').lower()
 
 
-def has_recent_subscriptions(output_directory: str, days: int = 2) -> bool:
+def has_today_subscriptions(output_directory: str) -> bool:
     """
     Returns True when nodes_output already contains both a `.txt` and a
-    `.yaml`/`.yml` subscription modified within ``days`` days.
+    `.yaml`/`.yml` subscription modified today (local calendar date).
 
-    The GitHub subscription is excluded because it refreshes on every run
-    and would otherwise make stale site files look fresh.
+    The GitHub and qilan subscriptions are excluded because they refresh on
+    every run and would otherwise make stale site files look fresh. Checking
+    today's date instead of a rolling multi-day window ensures the latest
+    posts of a new day are always crawled, while repeated runs on the same
+    day still skip site crawling.
     """
     if not os.path.isdir(output_directory):
         return False
 
-    cutoff = time.time() - days * 86400
+    today = datetime.now().date()
     has_txt = False
     has_yaml = False
 
@@ -120,7 +123,7 @@ def has_recent_subscriptions(output_directory: str, days: int = 2) -> bool:
         except OSError:
             continue
 
-        if mtime >= cutoff:
+        if datetime.fromtimestamp(mtime).date() == today:
             if is_yaml:
                 has_yaml = True
             else:
@@ -234,12 +237,12 @@ def print_startup_info(qilan_parser: QilanParser,
     print("Crawl Configuration")
     print("=" * 60)
     print("[Environment]")
-    print(f"  Proxy        : {'✓ ' + proxy if proxy else '✗ none detected (GitHub / qilan may fail on direct connection)'}")
+    print(f"  Proxy        : {'✓ ' + proxy if proxy else '✗ none detected (GitHub may fail on direct connection; qilan tries direct first)'}")
     print(f"  qilan Cookie : {'✓ provided' if cookie_ok else '✗ missing (qilan will not return share links)'}")
     print("\n[Sources]")
     print(f"  Website crawl : {'enabled' if config.ENABLE_SITE_CRAWL else 'disabled'}")
     print(f"    Sites       : yudou99 ({YUDOU_BASE_URL}), mibei77 ({MIBEI_BASE_URL})")
-    print(f"    Limit       : {limit} posts/site; freshness window {limit} day(s)")
+    print(f"    Limit       : {limit} posts/site; skip if already crawled today")
     print(f"  GitHub        : {'enabled' if config.ENABLE_GITHUB else 'disabled'}")
     print(f"    URL         : {config.GITHUB_SOURCE_URL}")
     print(f"    Output      : {config.GITHUB_OUTPUT_FILENAME}; max {config.GITHUB_MAX_ATTEMPTS} attempts"
@@ -260,9 +263,8 @@ def main(limit: Optional[int] = None,
     Executes the full crawling workflow.
 
     Args:
-        limit: The number of latest posts to crawl from each site, and the
-            freshness window in days for skipping site crawling; defaults to
-            ``config.SITE_CRAWL_LIMIT``.
+        limit: The number of latest posts to crawl from each site; defaults
+            to ``config.SITE_CRAWL_LIMIT``.
         output_directory: The local directory where subscription files are saved.
     """
     if limit is None:
@@ -279,7 +281,7 @@ def main(limit: Optional[int] = None,
     if not config.ENABLE_SITE_CRAWL:
         summary['site'] = ('disabled', 0, 0, 0, 0)
         print("[1/4] Website crawl: - disabled")
-    elif has_recent_subscriptions(output_directory, days=limit):
+    elif has_today_subscriptions(output_directory):
         cached_files = len([
             n for n in os.listdir(output_directory)
             if n.startswith(('yudou789_', 'mibei77_'))
@@ -287,7 +289,7 @@ def main(limit: Optional[int] = None,
         ]) if os.path.isdir(output_directory) else 0
         summary['site'] = ('skipped', count_txt_nodes(output_directory, 'yudou789_'),
                            count_txt_nodes(output_directory, 'mibei77_'), cached_files, 0)
-        print(f"[1/4] Website crawl: ⏭ skipped (fresh site files within {limit} day(s)) | retries: 0")
+        print(f"[1/4] Website crawl: ⏭ skipped (site files already crawled today) | retries: 0")
     else:
         with quiet():
             clean_existing_nodes(output_directory)

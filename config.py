@@ -3,8 +3,8 @@ Debug-friendly settings for the node crawler.
 
 The two limits are independent:
 - SITE_CRAWL_LIMIT: number of latest posts crawled from each website
-  (yudou99 / mibei77), also reused as the freshness window in days that skips
-  site crawling when recent .txt and .yaml files already exist.
+  (yudou99 / mibei77). Site crawling is skipped only when both .txt and .yaml
+  files were already downloaded today, so a new day's posts are never missed.
 - QILAN_LIMIT: value of the `limit` query parameter sent to the qilan API,
   i.e. how many qilan node entries to request. It has nothing to do with the
   website crawl limit.
